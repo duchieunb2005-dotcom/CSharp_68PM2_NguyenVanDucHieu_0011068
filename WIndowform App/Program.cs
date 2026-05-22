@@ -11,7 +11,7 @@ namespace WIndowform_App
     {
         static void Main(string[] args)
         {
-            Application.Run(new Login());
+            Application.Run(new form_main());
         }
     }
 }
