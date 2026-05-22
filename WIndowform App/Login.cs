@@ -19,8 +19,8 @@ namespace WIndowform_App
 
         private void btn_dn_Click(object sender, EventArgs e)
         {
-            string name = txt_name.Text;
-            string password = txt_password.Text;
+            string name = txt_name.Text.Trim();
+            string password = txt_password.Text.Trim();
 
             if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(password))
             {
