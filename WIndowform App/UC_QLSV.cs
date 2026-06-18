@@ -195,7 +195,7 @@ namespace WIndowform_App
                     Button4_Click(sender, e); // Làm mới form
                 }
                 catch (Exception ex)
-                {
+                { 
                     MessageBox.Show("Không thể xóa do sinh viên này đang liên kết với các dữ liệu khác: " + ex.Message, "Lỗi ràng buộc dữ liệu");
                 }
             }
