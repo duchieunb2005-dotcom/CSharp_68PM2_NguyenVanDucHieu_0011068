@@ -28,7 +28,7 @@ namespace WIndowform_App
             // Đăng ký sự kiện click chọn hàng trên bảng dataGridView1
             dataGridView1.CellClick += DataGridView1_CellClick;
             button4.Click += Button4_Click; // Nút Làm mới
-
+            button3.Click += Button3_Click; // Nút Xóa
 
 
 
@@ -169,6 +169,36 @@ namespace WIndowform_App
             txt_mssv.ReadOnly = false; // Mở khóa trường nhập Mã sinh viên
             txt_mssv.Focus();
             HienThiDuLieu();
+        }
+        private void Button3_Click(object sender, EventArgs e)
+        {
+            string maXoa = txt_mssv.Text.Trim();
+            var svTarget = db.SinhViens.SingleOrDefault(sv => sv.MaSV == maXoa);
+
+            if (svTarget == null)
+            {
+                MessageBox.Show("Vui lòng chọn dòng sinh viên muốn xóa dữ liệu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Tạo hộp thoại xác nhận chắc chắn muốn xóa nhằm tránh bấm nhầm
+            DialogResult confirm = MessageBox.Show($"Bạn có thực sự chắc chắn muốn xóa sinh viên [{svTarget.HoTen}] ra khỏi hệ thống?", "Xác nhận hành động xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm == DialogResult.Yes)
+            {
+                try
+                {
+                    db.SinhViens.DeleteOnSubmit(svTarget);
+                    db.SubmitChanges(); // Thực thi lệnh xóa tại database
+
+                    MessageBox.Show("Đã xóa bản ghi sinh viên thành công!", "Xóa thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    HienThiDuLieu();
+                    Button4_Click(sender, e); // Làm mới form
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không thể xóa do sinh viên này đang liên kết với các dữ liệu khác: " + ex.Message, "Lỗi ràng buộc dữ liệu");
+                }
+            }
         }
 
 
