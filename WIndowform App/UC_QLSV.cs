@@ -10,7 +10,10 @@ namespace WIndowform_App
     {
         
         DataClasses2DataContext db = new DataClasses2DataContext();
-
+        private int currentPage = 1;
+        private int pageSize = 5; 
+        private int totalRecords = 0;
+        private int totalPages = 1;
         public UC_QLSV()
         {
             InitializeComponent();
@@ -24,13 +27,42 @@ namespace WIndowform_App
 
             // Đăng ký sự kiện click chọn hàng trên bảng dataGridView1
             dataGridView1.CellClick += DataGridView1_CellClick;
+            button4.Click += Button4_Click; // Nút Làm mới
+
+
+
+
+            btn_timkiem.Click += Btn_timkiem_Click; // Nút Tìm
+            button5.Click += (s, e) => { currentPage = 1; HienThiDuLieu(); };                   // Nút << (Về đầu)
+            button6.Click += (s, e) => { if (currentPage > 1) { currentPage--; HienThiDuLieu(); } }; // Nút < (Trang trước)
+            button8.Click += (s, e) => { if (currentPage < totalPages) { currentPage++; HienThiDuLieu(); } }; // Nút > (Trang sau)
+            button7.Click += (s, e) => { currentPage = totalPages; HienThiDuLieu(); };
         }
 
         private void UC_QLSV_Load(object sender, EventArgs e)
         {
+            KhoiTaoDuLieuBanDau();
             HienThiDuLieu();
         }
 
+        private void KhoiTaoDuLieuBanDau()
+        {
+            // Nạp danh sách mã lớp từ bảng LopHoc vào combo_lop
+            try
+            {
+                combo_lop.Items.Clear();
+                var dsMaLop = db.LopHocs.Select(l => l.MaLop).ToList();
+                foreach (var maLop in dsMaLop)
+                {
+                    combo_lop.Items.Add(maLop);
+                }
+            }
+            catch { }
+
+            // Nạp dữ liệu cố định cho combh_gioitinh
+            combh_gioitinh.Items.Clear();
+            combh_gioitinh.Items.AddRange(new string[] { "Nam", "Nữ" });
+        }
         // Commit 1: Sử dụng LINQ để quét dữ liệu từ SQL và đổ lên lưới
         private void HienThiDuLieu()
         {
@@ -50,6 +82,58 @@ namespace WIndowform_App
                 );
             }
         }
+        private void HienThiDuLieuTheoMaBV()
+        {
+            // Xóa sạch các dòng cũ trên lưới trước khi nạp trang mới
+            dataGridView1.Rows.Clear();
+            string keyword = txt_timkiem.Text.Trim().ToLower();
+
+            // Tạo truy vấn LINQ cơ bản
+            var query = db.SinhViens.AsQueryable();
+
+            // Nếu người dùng có nhập từ khóa, tiến hành lọc dữ liệu đa tiêu chí
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                query = query.Where(sv => sv.MaSV.ToLower().Contains(keyword) ||
+                                          sv.HoTen.ToLower().Contains(keyword) ||
+                                          (sv.Lop != null && sv.Lop.ToLower().Contains(keyword)));
+            }
+
+            // Tính toán các thông số phân trang dựa trên số bản ghi tìm được
+            totalRecords = query.Count();
+            totalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
+            if (totalPages == 0) totalPages = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            // Sử dụng Skip và Take tối ưu để bốc đúng dữ liệu của trang hiện tại từ DB
+            var dsSinhVienPhanTrang = query.OrderBy(sv => sv.MaSV)
+                                           .Skip((currentPage - 1) * pageSize)
+                                           .Take(pageSize)
+                                           .ToList();
+
+            // Đổ dữ liệu vào đúng các cột: maSV, hoten, gioitinh, ngaysinh, lop
+            foreach (var sv in dsSinhVienPhanTrang)
+            {
+                dataGridView1.Rows.Add(
+                    sv.MaSV,
+                    sv.HoTen,
+                    sv.GioiTinh,
+                    sv.NgaySinh?.ToString("dd/MM/yyyy"),
+                    sv.Lop
+                );
+            }
+
+            // Cập nhật các nhãn trạng thái hiển thị phân trang dưới panel2
+            label7.Text = $"Trang {currentPage}/{totalPages}";
+            label8.Text = $"{totalRecords} bản ghi";
+        }
+
+            private void Btn_timkiem_Click(object sender, EventArgs e)
+        {
+            currentPage = 1; // Luôn reset về trang 1 khi thực hiện tìm kiếm mới
+            HienThiDuLieu();
+        }
+        
 
         // Logic xử lý khi click vào 1 hàng trong bảng
         private void DataGridView1_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -74,7 +158,19 @@ namespace WIndowform_App
                 txt_mssv.ReadOnly = true;
             }
         }
+        private void Button4_Click(object sender, EventArgs e)
+        {
+            txt_mssv.Text = "";
+            txt_hoten.Text = "";
+            combh_gioitinh.SelectedIndex = -1;
+            dateTimePicker1.Value = DateTime.Now;
+            combo_lop.SelectedIndex = -1;
 
-      
+            txt_mssv.ReadOnly = false; // Mở khóa trường nhập Mã sinh viên
+            txt_mssv.Focus();
+            HienThiDuLieu();
+        }
+
+
     }
 }
