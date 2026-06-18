@@ -29,6 +29,8 @@ namespace WIndowform_App
             dataGridView1.CellClick += DataGridView1_CellClick;
             button4.Click += Button4_Click; // Nút Làm mới
             button3.Click += Button3_Click; // Nút Xóa
+            button1.Click += Button1_Click; // Nút Thêm
+            button2.Click += Button2_Click; // Nút Sửa
 
 
 
@@ -199,6 +201,68 @@ namespace WIndowform_App
                     MessageBox.Show("Không thể xóa do sinh viên này đang liên kết với các dữ liệu khác: " + ex.Message, "Lỗi ràng buộc dữ liệu");
                 }
             }
+        }
+        private void Button2_Click(object sender, EventArgs e)
+        {
+            string maSua = txt_mssv.Text.Trim();
+            var svTarget = db.SinhViens.SingleOrDefault(sv => sv.MaSV == maSua);
+
+            if (svTarget == null)
+            {
+                MessageBox.Show("Vui lòng chọn một sinh viên trên bảng dữ liệu để chỉnh sửa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                // Cập nhật thông tin mới sửa đổi từ giao diện vào đối tượng
+                svTarget.HoTen = txt_hoten.Text.Trim();
+                svTarget.GioiTinh = combh_gioitinh.SelectedItem?.ToString();
+                svTarget.NgaySinh = dateTimePicker1.Value;
+                svTarget.Lop = combo_lop.SelectedItem?.ToString();
+
+                db.SubmitChanges(); // Đẩy thay đổi xuống SQL Server
+
+                MessageBox.Show("Cập nhật thông tin sinh viên thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                HienThiDuLieu();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Xảy ra lỗi trong quá trình lưu dữ liệu: " + ex.Message, "Lỗi hệ thống");
+            }
+        }
+        private void Button1_Click(object sender, EventArgs e)
+        {
+            string ma = txt_mssv.Text.Trim();
+            string hoTen = txt_hoten.Text.Trim();
+
+            if (string.IsNullOrEmpty(ma) || string.IsNullOrEmpty(hoTen))
+            {
+                MessageBox.Show("Vui lòng nhập đầy đủ Mã sinh viên và Họ tên!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (db.SinhViens.Any(sv => sv.MaSV == ma))
+            {
+                MessageBox.Show("Mã sinh viên này đã tồn tại trong hệ thống!", "Trùng khóa", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            SinhVien svMoi = new SinhVien
+            {
+                MaSV = ma,
+                HoTen = hoTen,
+                GioiTinh = combh_gioitinh.SelectedItem?.ToString(),
+                NgaySinh = dateTimePicker1.Value,
+                Lop = combo_lop.SelectedItem?.ToString()
+            };
+
+            db.SinhViens.InsertOnSubmit(svMoi);
+            db.SubmitChanges();
+
+            MessageBox.Show("Thêm mới sinh viên thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            HienThiDuLieu();
+            Button4_Click(sender, e); // Tự động dọn sạch ô nhập dữ liệu
         }
 
 
